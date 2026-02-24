@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>IRMÃO ZAP – Coming Soon</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- Use your actual font files here -->
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="preload" href="fonts/PaintStoreJNL.otf" as="font" type="font/otf" crossorigin />
+    <link rel="preload" href="fonts/Doyle-Black.otf" as="font" type="font/otf" crossorigin />
+</head>
+<body>
+    <main class="zap-hero">
+        <!-- DVD screensaver layer (bouncing images) -->
+        <div id="dvd-screensaver" aria-hidden="true"></div>
+
+        <section class="zap-hero__center">
+            <div class="zap-hero__title-block">
+                <h1 class="zap-hero__brand">
+                    <span>IRMÃO</span>
+                    <span>ZAP</span>
+                </h1>
+                <p class="zap-hero__subtitle">
+                    Website coming soon.<br />
+                    Pizza already available.
+                </p>
+            </div>
+
+            <a href="https://www.ubereats.com/pt/store/irmao-zap/6B8g1_v7RuqoTGW5FdRxFw?srsltid=AfmBOooEUOZ4kVEHipWQdA8KiU31xVi1543ow4k6fEcak-6G-5SxzyYM" class="zap-hero__cta">
+                ORDER NOW
+            </a>
+        </section>
+
+        <footer class="zap-hero__footer">
+            <p class="zap-hero__footer-main">
+                ORDER NOW <a href="tel:+351935005555">(351) 935 005 555</a>
+            </p>
+            <p class="zap-hero__footer-sub">
+                <a href="https://share.google/Q2VUxrLhB9GeUWkwk" target="_blank">Open from Monday to Sunday 10AM → 11PM</a> <a href="https://www.instagram.com/irmao_zap/" target="_blank">@irmao_zap</a> - Mercado de Campo de Ourique, R. Coelho da Rocha - <a href="https://www.praia-irmao.com/" target="_blank">praia-irmao.com</a>
+            </p>
+        </footer>
+    </main>
+
+    <script>
+        (() => {
+            const overlay = document.getElementById("dvd-screensaver");
+            if (!overlay) return;
+
+            const prefersReducedMotion =
+                window.matchMedia &&
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            if (prefersReducedMotion) return;
+
+            // Put your images here (from /img). We cycle to a new one on every edge hit.
+            const imagePaths = [
+                "img/_18A5015.png",
+                "img/_18A5031.png",
+                "img/_18A5049.png",
+                "img/_18A5064.png",
+                "img/_18A5084.png",
+                "img/_18A5104.png",
+                "img/_18A5113 2.png",
+                "img/nutella.png",
+            ];
+
+            const pickNextIndex = (currentIndex) => {
+                if (imagePaths.length <= 1) return 0;
+                let next = currentIndex;
+                while (next === currentIndex) {
+                    next = Math.floor(Math.random() * imagePaths.length);
+                }
+                return next;
+            };
+
+            const setImage = (imgEl, index) => {
+                imgEl.src = encodeURI(imagePaths[index]);
+            };
+
+            // Slower speed on small screens so the bounce feels calmer on mobile.
+            const getSpeedScale = () => {
+                const w = window.innerWidth || document.documentElement.clientWidth || 1024;
+                if (w <= 380) return 0.45;
+                if (w <= 600) return 0.6;
+                return 1;
+            };
+
+            let speedScale = getSpeedScale();
+
+            // Single bouncing image (classic DVD screensaver).
+            const bouncerCount = 1;
+            const bouncers = [];
+
+            const createBouncer = (startIndex) => {
+                const img = document.createElement("img");
+                img.className = "dvd-bouncer";
+                img.alt = "";
+                img.decoding = "async";
+                img.loading = "eager";
+                overlay.appendChild(img);
+
+                // Position + velocity in px, velocity is px/sec.
+                const b = {
+                    img,
+                    index: startIndex,
+                    x: 0,
+                    y: 0,
+                    vx: 220 * speedScale,
+                    vy: 220 * speedScale,
+                };
+
+                setImage(img, b.index);
+
+                const clampIntoBounds = () => {
+                    const bounds = overlay.getBoundingClientRect();
+                    const iw = img.offsetWidth || 1;
+                    const ih = img.offsetHeight || 1;
+                    const maxX = Math.max(0, bounds.width - iw);
+                    const maxY = Math.max(0, bounds.height - ih);
+                    b.x = Math.min(Math.max(0, b.x), maxX);
+                    b.y = Math.min(Math.max(0, b.y), maxY);
+                };
+
+                // Start somewhere not-too-close to edges (after we know dimensions).
+                const randomizeStart = () => {
+                    const bounds = overlay.getBoundingClientRect();
+                    const iw = img.offsetWidth || 1;
+                    const ih = img.offsetHeight || 1;
+                    const maxX = Math.max(0, bounds.width - iw);
+                    const maxY = Math.max(0, bounds.height - ih);
+                    b.x = Math.random() * maxX;
+                    b.y = Math.random() * maxY;
+                    // random diagonal direction
+                    const baseSpeed = 180 + Math.random() * 170;
+                    const signed = () => (Math.random() < 0.5 ? -1 : 1);
+                    b.vx = signed() * baseSpeed * speedScale;
+                    b.vy = signed() * baseSpeed * speedScale;
+                };
+
+                const placeInitially = () => {
+                    randomizeStart();
+                    clampIntoBounds();
+                    img.style.transform = `translate3d(${b.x}px, ${b.y}px, 0)`;
+                };
+
+                // If the image isn't loaded yet, wait so we get the right size.
+                if (img.complete && img.naturalWidth > 0) {
+                    requestAnimationFrame(placeInitially);
+                } else {
+                    img.addEventListener("load", () => requestAnimationFrame(placeInitially), { once: true });
+                }
+
+                return b;
+            };
+
+            for (let i = 0; i < bouncerCount; i++) {
+                bouncers.push(createBouncer(i % imagePaths.length));
+            }
+
+            let lastT = performance.now();
+            const tick = (t) => {
+                const dt = Math.min(0.05, (t - lastT) / 1000); // clamp big tab-switch jumps
+                lastT = t;
+
+                const bounds = overlay.getBoundingClientRect();
+                for (const b of bouncers) {
+                    const iw = b.img.offsetWidth || 1;
+                    const ih = b.img.offsetHeight || 1;
+                    const maxX = Math.max(0, bounds.width - iw);
+                    const maxY = Math.max(0, bounds.height - ih);
+
+                    b.x += b.vx * dt;
+                    b.y += b.vy * dt;
+
+                    let collided = false;
+
+                    if (b.x <= 0) {
+                        b.x = 0;
+                        b.vx = Math.abs(b.vx);
+                        collided = true;
+                    } else if (b.x >= maxX) {
+                        b.x = maxX;
+                        b.vx = -Math.abs(b.vx);
+                        collided = true;
+                    }
+
+                    if (b.y <= 0) {
+                        b.y = 0;
+                        b.vy = Math.abs(b.vy);
+                        collided = true;
+                    } else if (b.y >= maxY) {
+                        b.y = maxY;
+                        b.vy = -Math.abs(b.vy);
+                        collided = true;
+                    }
+
+                    if (collided) {
+                        b.index = pickNextIndex(b.index);
+                        setImage(b.img, b.index);
+                    }
+
+                    b.img.style.transform = `translate3d(${b.x}px, ${b.y}px, 0)`;
+                }
+                requestAnimationFrame(tick);
+            };
+
+            requestAnimationFrame(tick);
+
+            // Keep it in-bounds on resize.
+            window.addEventListener(
+                "resize",
+                () => {
+                    const newScale = getSpeedScale();
+                    if (newScale !== speedScale) {
+                        const factor = newScale / speedScale;
+                        speedScale = newScale;
+                        for (const b of bouncers) {
+                            b.vx *= factor;
+                            b.vy *= factor;
+                        }
+                    }
+
+                    const bounds = overlay.getBoundingClientRect();
+                    for (const b of bouncers) {
+                        const iw = b.img.offsetWidth || 1;
+                        const ih = b.img.offsetHeight || 1;
+                        const maxX = Math.max(0, bounds.width - iw);
+                        const maxY = Math.max(0, bounds.height - ih);
+                        b.x = Math.min(Math.max(0, b.x), maxX);
+                        b.y = Math.min(Math.max(0, b.y), maxY);
+                        b.img.style.transform = `translate3d(${b.x}px, ${b.y}px, 0)`;
+                    }
+                },
+                { passive: true }
+            );
+        })();
+    </script>
+</body>
+</html>
