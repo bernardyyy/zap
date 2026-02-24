@@ -142,13 +142,8 @@
                     clampIntoBounds();
                     img.style.transform = `translate3d(${b.x}px, ${b.y}px, 0)`;
                 };
-
-                // If the image isn't loaded yet, wait so we get the right size.
-                if (img.complete && img.naturalWidth > 0) {
-                    requestAnimationFrame(placeInitially);
-                } else {
-                    img.addEventListener("load", () => requestAnimationFrame(placeInitially), { once: true });
-                }
+                // Start on the next frame; CSS width gives us a stable box even before the image fully loads.
+                requestAnimationFrame(placeInitially);
 
                 return b;
             };
